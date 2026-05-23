@@ -1,0 +1,6 @@
+{
+  "name": "Temporary Email System",
+  "description": "A clean, efficient temporary email client that supports address creation, domain selection, and real-time mail checking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
