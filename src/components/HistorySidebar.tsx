@@ -1,18 +1,12 @@
 import React, { useState } from "react";
 import { AddressRecord } from "../types";
 import { 
-  Inbox, 
   Trash2, 
   Plus, 
   Key, 
   Clock, 
-  Layers, 
   CheckCircle, 
-  HelpCircle,
-  Copy,
-  Sparkles,
-  Candy,
-  Gift
+  Copy
 } from "lucide-react";
 
 interface HistorySidebarProps {
@@ -57,7 +51,9 @@ export function HistorySidebar({
 
   const handleCopy = (address: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    navigator.clipboard.writeText(address);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(address);
+    }
     setCopiedAddress(address);
     setTimeout(() => setCopiedAddress(null), 1500);
   };

@@ -1,3 +1,4 @@
+import "dotenv/config";
 import express from "express";
 import path from "path";
 import { createServer as createViteServer } from "vite";
@@ -5,6 +6,14 @@ import { createServer as createViteServer } from "vite";
 const app = express();
 const PORT = 3000;
 const WORKER_BASE = process.env.CLOUDFLARE_WORKER_URL || "http://localhost:8787";
+const FETCH_TIMEOUT_MS = 15000; // 15 second timeout for upstream requests
+
+// Helper: fetch with timeout
+function fetchWithTimeout(url: string, options: RequestInit = {}, timeoutMs = FETCH_TIMEOUT_MS): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timer));
+}
 
 // Dynamic imports for json body parsing
 app.use(express.json());
@@ -12,7 +21,7 @@ app.use(express.json());
 // API route: Create a new email address
 app.post("/api/new_address", async (req, res) => {
   try {
-    const response = await fetch(`${WORKER_BASE}/api/new_address`, {
+    const response = await fetchWithTimeout(`${WORKER_BASE}/api/new_address`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -44,7 +53,7 @@ app.get("/api/mails", async (req, res) => {
   const offset = req.query.offset || "0";
 
   try {
-    const response = await fetch(`${WORKER_BASE}/api/mails?limit=${limit}&offset=${offset}`, {
+    const response = await fetchWithTimeout(`${WORKER_BASE}/api/mails?limit=${limit}&offset=${offset}`, {
       method: "GET",
       headers: {
         "Authorization": authHeader,
@@ -72,7 +81,7 @@ app.get("/api/domain", async (req, res) => {
     if (authHeader) {
       headers["Authorization"] = authHeader;
     }
-    const response = await fetch(`${WORKER_BASE}/api/domain`, {
+    const response = await fetchWithTimeout(`${WORKER_BASE}/api/domain`, {
       method: "GET",
       headers,
     });
@@ -98,7 +107,7 @@ app.get("/api/settings", async (req, res) => {
     if (authHeader) {
       headers["Authorization"] = authHeader;
     }
-    const response = await fetch(`${WORKER_BASE}/api/settings`, {
+    const response = await fetchWithTimeout(`${WORKER_BASE}/api/settings`, {
       method: "GET",
       headers,
     });

@@ -1,18 +1,19 @@
 name = "cloudflare-temp-email-backend"
 main = "src/index.js"
 compatibility_date = "2024-03-01"
+compatibility_flags = ["nodejs_compat"]
 
 # Your allowed email domains, comma-separated
 [vars]
 DOMAINS = "your-domain.com"          # Your email domains, comma-separated
-JWT_SECRET = "CHANGE_ME_TO_A_RANDOM_SECRET"  # Generate a strong random secret
 MAX_MAILS = "100"
+
+# IMPORTANT: JWT_SECRET should be set as a secret, NOT in vars!
+# Run: wrangler secret put JWT_SECRET
+# Then enter a strong random secret when prompted.
 
 # Cloudflare D1 SQL database binding
 [[d1_databases]]
 binding = "DB"
 database_name = "temp_email_db"
 database_id = "YOUR_CLOUDFLARE_D1_DATABASE_GUID_GOES_HERE" # E.g. "e383efdb-2f95-4aa1-840a-b3334f59c2b4"
-
-[node_compat]
-node_compat = true
