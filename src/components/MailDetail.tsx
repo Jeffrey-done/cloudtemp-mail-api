@@ -3,14 +3,10 @@ import { Mail as MailType } from "../types";
 import { 
   ArrowLeft, 
   Calendar, 
-  User, 
   Eye, 
   Code, 
   CheckCircle,
-  Copy,
-  Info,
-  Gift,
-  Heart
+  Copy
 } from "lucide-react";
 
 interface MailDetailProps {
@@ -55,7 +51,9 @@ export function MailDetail({ mail, onBack }: MailDetailProps) {
 
   const handleCopyRaw = () => {
     const rawText = `From: ${mail.source}\nSubject: ${mail.subject}\nDate: ${mail.created_at}\n\n${mailBody}`;
-    navigator.clipboard.writeText(rawText);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(rawText);
+    }
     setCopiedText(true);
     setTimeout(() => setCopiedText(false), 2000);
   };
@@ -218,7 +216,7 @@ export function MailDetail({ mail, onBack }: MailDetailProps) {
               <iframe
                 title="Candy HTML Content"
                 srcDoc={iframeSrcDoc}
-                sandbox="allow-popups allow-popups-to-escape-sandbox"
+                sandbox="allow-popups"
                 className="w-full h-full border-0 absolute inset-0 pl-4 py-2"
               />
             </div>

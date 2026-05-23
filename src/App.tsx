@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { Mail, AddressRecord } from "./types";
 import { MailDetail } from "./components/MailDetail";
 import { HistorySidebar } from "./components/HistorySidebar";
@@ -16,12 +16,7 @@ import {
   X,
   Layers,
   Sparkles,
-  Bell,
-  CheckCheck,
-  Gift,
-  Heart,
-  Smile,
-  Zap
+  CheckCheck
 } from "lucide-react";
 
 export default function App() {
@@ -162,7 +157,7 @@ export default function App() {
   }, [activeRecord]);
 
   // Handle address generation
-  const onGenerateNew = async (customName?: string, selectedDomain?: string) => {
+  const onGenerateNew = useCallback(async (customName?: string, selectedDomain?: string) => {
     setIsGenerating(true);
     setErrorMsg(null);
     try {
@@ -204,14 +199,14 @@ export default function App() {
     } finally {
       setIsGenerating(false);
     }
-  };
+  }, []);
 
   // If no active address on mount, automatically create a standard random one!
   useEffect(() => {
     if (!activeRecord) {
       onGenerateNew();
     }
-  }, []);
+  }, [onGenerateNew]);
 
   // Handler for fetching mails
   const fetchMails = async (silent = false) => {
@@ -355,7 +350,9 @@ export default function App() {
 
   const handleCopyAddress = () => {
     if (!activeRecord) return;
-    navigator.clipboard.writeText(activeRecord.address);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(activeRecord.address);
+    }
     setCopiedAddress(true);
     setTimeout(() => setCopiedAddress(false), 2000);
   };
@@ -713,7 +710,7 @@ export default function App() {
 
           {/* Central message visualizer - Postcard themed */}
           <div className={`flex-1 h-full min-w-0 ${
-            mobileView === "list" && selectedMail ? "hidden md:block" : "block"
+            mobileView === "list" ? "hidden md:block" : "block"
           }`}>
             <MailDetail
               mail={selectedMail}
@@ -763,7 +760,9 @@ export default function App() {
 
             <button
               onClick={() => {
-                navigator.clipboard.writeText(JSON.stringify({ address: activeRecord.address, jwt: activeRecord.jwt }));
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                  navigator.clipboard.writeText(JSON.stringify({ address: activeRecord.address, jwt: activeRecord.jwt }));
+                }
                 setInfoMsg("糖果凭证 JSON 数据已经悄悄复制好啦! ✨");
                 setTimeout(() => setInfoMsg(null), 3000);
                 setShowQrModal(false);

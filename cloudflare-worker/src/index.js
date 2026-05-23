@@ -35,8 +35,10 @@ export default {
     const method = request.method;
 
     // Set CORS headers for all API preflights & requests
+    // NOTE: In production, replace "*" with your specific frontend domain for better security
+    const allowedOrigin = env.CORS_ORIGIN || "*";
     const corsHeaders = {
-      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Origin": allowedOrigin,
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type, Authorization",
     };
@@ -47,7 +49,10 @@ export default {
 
     // Default configuration from environment variables
     const domains = (env.DOMAINS || "example.com").split(",").map(d => d.trim());
-    const jwtSecret = env.JWT_SECRET || "CHANGE_ME";
+    const jwtSecret = env.JWT_SECRET;
+    if (!jwtSecret || jwtSecret === "CHANGE_ME") {
+      console.error("JWT_SECRET is not configured! Set it via: wrangler secret put JWT_SECRET");
+    }
 
     // Route: GET /api/domain - List domains
     if (url.pathname === "/api/domain" && method === "GET") {
@@ -98,9 +103,9 @@ export default {
 
         const address = `${name}@${domain}`;
 
-        // Generate signed token
+        // Generate signed token (use | as delimiter to avoid conflicts with dots in email addresses)
         const signature = await signAddress(address, jwtSecret);
-        const signedJWT = `${address}.${signature}`;
+        const signedJWT = `${address}|${signature}`;
 
         // Optional: Save to D1 database "address" metadata table if DB is bound
         if (env.DB) {
@@ -139,15 +144,16 @@ export default {
         }
 
         const signedToken = authHeader.substring(7).trim();
-        const parts = signedToken.split(".");
-        if (parts.length !== 2) {
+        const delimiterIndex = signedToken.indexOf("|");
+        if (delimiterIndex === -1) {
           return new Response(JSON.stringify({ error: "不合法的密钥格式 🍼" }), {
             status: 401,
             headers: { "Content-Type": "application/json", ...corsHeaders },
           });
         }
 
-        const [address, signature] = parts;
+        const address = signedToken.substring(0, delimiterIndex);
+        const signature = signedToken.substring(delimiterIndex + 1);
         const isValid = await verifyAddress(address, signature, jwtSecret);
         if (!isValid) {
           return new Response(JSON.stringify({ error: "密钥校验失败，时光凭证已失效 🧸" }), {
